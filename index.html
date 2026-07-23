@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpeakAI: Native English Academy</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .chat-container::-webkit-scrollbar { width: 6px; }
+        .chat-container::-webkit-scrollbar-thumb { background-color: #cbd5e1; border-radius: 9999px; }
+        @keyframes pulse-slow {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.8; transform: scale(1.05); }
+        }
+        .speaking-pulse { animation: pulse-slow 1.5s infinite ease-in-out; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 h-screen flex flex-col overflow-hidden">
+
+    <!-- Header -->
+    <header id="appHeader" class="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between shrink-0 shadow-sm hidden">
+        <div class="flex items-center space-x-3">
+            <button id="goHomeBtn" type="button" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition shrink-0 cursor-pointer" title="Home">
+                <i class="fa-solid fa-house text-sm"></i>
+            </button>
+            <div class="w-10 h-10 rounded-full bg-indigo-600 flex items-center justify-center text-white text-xl shadow-md">
+                <i class="fa-solid fa-graduation-cap"></i>
+            </div>
+            <div>
+                <h1 id="teacherNameDisplay" class="font-bold text-lg text-slate-900">Emma (Native English Tutor)</h1>
+                <p class="text-xs text-emerald-600 font-medium flex items-center gap-1">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block animate-pulse"></span> Online & Ready to Chat
+                </p>
+            </div>
+        </div>
+        
+        <div class="flex items-center space-x-3">
+            <!-- Level Display / Quick Switcher -->
+            <div id="activeLevelBadge" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-indigo-50 border border-indigo-100 text-indigo-700 text-xs font-semibold rounded-lg">
+                <i class="fa-solid fa-layer-group"></i> <span id="currentLevelText">Intermediate</span>
+            </div>
+            <div id="activeTopicBadge" class="hidden md:flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold rounded-lg">
+                <i class="fa-solid fa-comments"></i> <span id="currentTopicText">Free Talking</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 flex flex-col max-w-4xl w-full mx-auto p-4 sm:p-6 overflow-hidden">
+        
+        <!-- HOME SCREEN VIEW -->
+        <div id="homeScreen" class="flex-1 flex flex-col justify-center overflow-y-auto pr-1">
+            <div class="text-center mb-8">
+                <div class="w-16 h-16 rounded-2xl bg-indigo-600 text-white text-3xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-indigo-200">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">SpeakAI Academy</h2>
+                <p class="text-sm sm:text-base text-slate-500 mt-2">Choose your AI Teacher, proficiency level, and practice scenario to begin!</p>
+            </div>
+
+            <!-- Configuration Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                <!-- Step 1: Choose Teacher & Level -->
+                <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+                    <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider mb-4 flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center text-xs">1</span>
+                        Select Tutor & Level
+                    </h3>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1.5">AI Teacher</label>
+                            <select id="homeTeacherSelect" class="w-full bg-slate-50 border border-slate-300 text-sm font-medium rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+                                <option value="Emma">Emma (Friendly & Gentle - Best for Beginners)</option>
+                                <option value="Liam">Liam (Professional & Detailed - Best for Business)</option>
+                                <option value="Chloe">Chloe (Energetic & Casual - Best for Idioms & Slang)</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1.5">English Level</label>
+                            <select id="homeLevelSelect" class="w-full bg-slate-50 border border-slate-300 text-sm font-medium rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+                                <option value="beginner">Beginner (쉬운 어휘 + 친절한 한국어 도움)</option>
+                                <option value="intermediate" selected>Intermediate (자연스러운 회화 + 피드백)</option>
+                                <option value="advanced">Advanced (고급 표현 + 원어민 속도)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 2: Choose Topic / Scenario -->
+                <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col">
+                    <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider mb-4 flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center text-xs">2</span>
+                        Choose Topic / Scenario
+                    </h3>
+
+                    <div class="grid grid-cols-2 gap-3 flex-1">
+                        <button type="button" data-topic="free" class="topic-card active flex flex-col items-start p-3.5 rounded-xl border-2 border-indigo-600 bg-indigo-50/50 text-left transition hover:border-indigo-600 cursor-pointer">
+                            <i class="fa-solid fa-comments text-indigo-600 text-lg mb-2"></i>
+                            <span class="font-bold text-xs sm:text-sm text-slate-800">Free Talking</span>
+                            <span class="text-[11px] text-slate-500 mt-0.5">자유로운 일상 대화</span>
+                        </button>
+                        <button type="button" data-topic="coffee" class="topic-card flex flex-col items-start p-3.5 rounded-xl border-2 border-slate-200 bg-slate-50 text-left transition hover:border-indigo-400 cursor-pointer">
+                            <i class="fa-solid fa-mug-hot text-indigo-600 text-lg mb-2"></i>
+                            <span class="font-bold text-xs sm:text-sm text-slate-800">Café Ordering</span>
+                            <span class="text-[11px] text-slate-500 mt-0.5">카페 음료 주문하기</span>
+                        </button>
+                        <button type="button" data-topic="travel" class="topic-card flex flex-col items-start p-3.5 rounded-xl border-2 border-slate-200 bg-slate-50 text-left transition hover:border-indigo-400 cursor-pointer">
+                            <i class="fa-solid fa-plane-departure text-indigo-600 text-lg mb-2"></i>
+                            <span class="font-bold text-xs sm:text-sm text-slate-800">Airport & Hotel</span>
+                            <span class="text-[11px] text-slate-500 mt-0.5">공항 및 호텔 체크인</span>
+                        </button>
+                        <button type="button" data-topic="interview" class="topic-card flex flex-col items-start p-3.5 rounded-xl border-2 border-slate-200 bg-slate-50 text-left transition hover:border-indigo-400 cursor-pointer">
+                            <i class="fa-solid fa-briefcase text-indigo-600 text-lg mb-2"></i>
+                            <span class="font-bold text-xs sm:text-sm text-slate-800">Job Interview</span>
+                            <span class="text-[11px] text-slate-500 mt-0.5">영어 면접 및 Q&A</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Start Button -->
+            <button id="startChatBtn" type="button" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 rounded-2xl shadow-lg shadow-indigo-200 flex items-center justify-center gap-2 text-base sm:text-lg transition transform active:scale-[0.99] cursor-pointer">
+                <i class="fa-solid fa-play"></i> Start English Session
+            </button>
+        </div>
+
+        <!-- CHAT SCREEN VIEW (Initially Hidden) -->
+        <div id="chatScreen" class="flex-1 flex flex-col h-full overflow-hidden hidden">
+            <!-- Stats / Daily Goal Bar -->
+            <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-3 mb-4 flex items-center justify-between text-xs sm:text-sm text-indigo-900 shrink-0">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-lightbulb text-indigo-600 text-base"></i>
+                    <span id="tipBox">Tip: Try answering in full sentences. Your tutor will gently correct any mistakes!</span>
+                </div>
+                <div class="flex items-center gap-3 font-semibold">
+                    <span>Messages: <span id="msgCount">0</span></span>
+                    <button id="resetBtn" type="button" class="text-indigo-600 hover:text-indigo-800 underline cursor-pointer">Restart</button>
+                </div>
+            </div>
+
+            <!-- Chat Stream Box -->
+            <div id="chatContainer" class="flex-1 overflow-y-auto chat-container pr-2 space-y-4 mb-4">
+                <!-- Dynamic chats inserted here -->
+            </div>
+
+            <!-- Typing Indicator -->
+            <div id="typingIndicator" class="hidden flex items-center space-x-2 text-slate-400 text-xs sm:text-sm mb-2">
+                <div id="typingAvatar" class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold text-xs">AI</div>
+                <div class="bg-white border border-slate-200 px-4 py-2 rounded-2xl rounded-bl-none shadow-sm flex items-center gap-1.5">
+                    <div class="w-2 h-2 bg-indigo-400 rounded-full animate-bounce" style="animation-delay: 0s"></div>
+                    <div class="w-2 h-2 bg-indigo-400 rounded-full animate-bounce" style="animation-delay: 0.2s"></div>
+                    <div class="w-2 h-2 bg-indigo-400 rounded-full animate-bounce" style="animation-delay: 0.4s"></div>
+                </div>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-2xl p-3 shadow-md shrink-0">
+                <form id="chatForm" class="flex items-center gap-2">
+                    <button type="button" id="micBtn" title="Voice Input" class="w-11 h-11 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition shrink-0 cursor-pointer">
+                        <i class="fa-solid fa-microphone text-base"></i>
+                    </button>
+                    <input type="text" id="userInput" placeholder="Type your message in English..." autocomplete="off"
+                        class="flex-1 bg-slate-100 border-none outline-none px-4 py-3 rounded-xl text-sm sm:text-base text-slate-800 placeholder-slate-400 focus:bg-slate-50 transition">
+                    <button type="submit" id="sendBtn" class="w-11 h-11 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center transition shadow-md shadow-indigo-200 shrink-0 cursor-pointer">
+                        <i class="fa-solid fa-paper-plane text-sm"></i>
+                    </button>
+                </form>
+                
+                <!-- Quick Suggestion Buttons -->
+                <div id="suggestions" class="flex items-center gap-2 mt-3 overflow-x-auto pb-1 text-xs">
+                    <span class="text-slate-400 font-medium shrink-0"><i class="fa-solid fa-wand-magic-sparkles"></i> Quick:</span>
+                    <button type="button" class="quick-reply bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 px-3 py-1.5 rounded-lg border border-slate-200 transition shrink-0 cursor-pointer">Hello! How are you today?</button>
+                    <button type="button" class="quick-reply bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 px-3 py-1.5 rounded-lg border border-slate-200 transition shrink-0">Can you give me a topic to practice?</button>
+                    <button type="button" class="quick-reply bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 px-3 py-1.5 rounded-lg border border-slate-200 transition shrink-0">What did you do today?</button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // State Management
+        let chatHistory = [];
+        let messageCount = 0;
+        let isRecording = false;
+        let selectedTeacher = "Emma";
+        let selectedLevel = "intermediate";
+        let selectedTopic = "free";
+
+        // DOM Elements
+        const homeScreen = document.getElementById('homeScreen');
+        const chatScreen = document.getElementById('chatScreen');
+        const appHeader = document.getElementById('appHeader');
+        const startChatBtn = document.getElementById('startChatBtn');
+        const goHomeBtn = document.getElementById('goHomeBtn');
+        
+        const homeTeacherSelect = document.getElementById('homeTeacherSelect');
+        const homeLevelSelect = document.getElementById('homeLevelSelect');
+        const teacherNameDisplay = document.getElementById('teacherNameDisplay');
+        const currentLevelText = document.getElementById('currentLevelText');
+        const currentTopicText = document.getElementById('currentTopicText');
+
+        const chatContainer = document.getElementById('chatContainer');
+        const chatForm = document.getElementById('chatForm');
+        const userInput = document.getElementById('userInput');
+        const typingIndicator = document.getElementById('typingIndicator');
+        const typingAvatar = document.getElementById('typingAvatar');
+        const tipBox = document.getElementById('tipBox');
+        const msgCountSpan = document.getElementById('msgCount');
+        const micBtn = document.getElementById('micBtn');
+        const resetBtn = document.getElementById('resetBtn');
+
+        // Topic Card Selection Handler
+        const topicCards = document.querySelectorAll('.topic-card');
+        topicCards.forEach(card => {
+            card.addEventListener('click', () => {
+                topicCards.forEach(c => {
+                    c.classList.remove('border-indigo-600', 'bg-indigo-50/50');
+                    c.classList.add('border-slate-200', 'bg-slate-50');
+                });
+                card.classList.remove('border-slate-200', 'bg-slate-50');
+                card.classList.add('border-indigo-600', 'bg-indigo-50/50');
+                selectedTopic = card.getAttribute('data-topic');
+            });
+        });
+
+        // Level Tips
+        const levelTips = {
+            beginner: "Beginner Tip: Keep sentences simple! Don't worry about grammar, your teacher is here to help.",
+            intermediate: "Intermediate Tip: Try using idioms or phrasal verbs. Ask for feedback anytime!",
+            advanced: "Advanced Tip: Challenge yourself with complex structures and debate vocabulary."
+        };
+
+        // Start Chat Button Event
+        startChatBtn.addEventListener('click', () => {
+            selectedTeacher = homeTeacherSelect.value;
+            selectedLevel = homeLevelSelect.value;
+
+            // Update UI headers
+            teacherNameDisplay.textContent = `${selectedTeacher} (English Tutor)`;
+            currentLevelText.textContent = selectedLevel.charAt(0).toUpperCase() + selectedLevel.slice(1);
+            
+            const topicLabels = {
+                free: "Free Talking",
+                coffee: "Café Ordering",
+                travel: "Airport & Hotel",
+                interview: "Job Interview"
+            };
+            currentTopicText.textContent = topicLabels[selectedTopic] || "Free Talking";
+            tipBox.textContent = levelTips[selectedLevel];
+
+            // Switch Views
+            homeScreen.classList.add('hidden');
+            chatScreen.classList.remove('hidden');
+            appHeader.classList.remove('hidden');
+
+            initChat();
+        });
+
+        // Return Home Button Event (Robust listener)
+        if (goHomeBtn) {
+            goHomeBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                
+                // Switch view immediately
+                chatScreen.classList.add('hidden');
+                appHeader.classList.add('hidden');
+                homeScreen.classList.remove('hidden');
+
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                }
+            });
+        }
+
+        // Restart Button Event (Robust listener)
+        if (resetBtn) {
+            resetBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                initChat();
+            });
+        }
+
+        // Add message actions (Listen, Copy, Korean Help)
+        function addMessageActions(bubble, text) {
+            const actionsContainer = document.createElement('div');
+            actionsContainer.className = 'flex items-center gap-3 mt-2 text-xs text-slate-400';
+            
+            // Listen Button
+            const listenBtn = document.createElement('button');
+            listenBtn.type = 'button';
+            listenBtn.className = 'hover:text-indigo-600 flex items-center gap-1 transition cursor-pointer';
+            listenBtn.innerHTML = '<i class="fa-solid fa-volume-high"></i> Listen';
+            listenBtn.onclick = () => playSpeech(text);
+
+            // Copy Button
+            const copyBtn = document.createElement('button');
+            copyBtn.type = 'button';
+            copyBtn.className = 'hover:text-indigo-600 flex items-center gap-1 transition cursor-pointer';
+            copyBtn.innerHTML = '<i class="fa-solid fa-copy"></i> Copy';
+            copyBtn.onclick = () => {
+                const textArea = document.createElement("textarea");
+                textArea.value = text;
+                document.body.appendChild(textArea);
+                textArea.select();
+                try {
+                    document.execCommand('copy');
+                    copyBtn.innerHTML = '<i class="fa-solid fa-check text-emerald-500"></i> Copied!';
+                    setTimeout(() => copyBtn.innerHTML = '<i class="fa-solid fa-copy"></i> Copy', 2000);
+                } catch (err) {
+                    console.error('Failed to copy text', err);
+                }
+                document.body.removeChild(textArea);
+            };
+
+            // Translate / Korean Help Button
+            const helpBtn = document.createElement('button');
+            helpBtn.type = 'button';
+            helpBtn.className = 'hover:text-indigo-600 flex items-center gap-1 transition cursor-pointer';
+            helpBtn.innerHTML = '<i class="fa-solid fa-language"></i> Korean Help';
+            helpBtn.onclick = async () => {
+                helpBtn.innerHTML = '<i class="fa-solid fa-spinner animate-spin"></i> Translating...';
+                const translation = await translateToKorean(text);
+                helpBtn.innerHTML = `<span class="text-indigo-600 font-medium">🇰🇷 ${translation}</span>`;
+            };
+
+            actionsContainer.appendChild(listenBtn);
+            actionsContainer.appendChild(copyBtn);
+            actionsContainer.appendChild(helpBtn);
+            bubble.parentElement.appendChild(actionsContainer);
+        }
+
+        async function translateToKorean(text) {
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+            const payload = {
+                contents: [{ role: 'user', parts: [{ text: `Translate the following English sentence to natural Korean for an English learner. Return only the Korean translation without extra quotes or notes:\n\n${text}` }] }]
+            };
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const resJson = await response.json();
+                return resJson.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "번역을 불러올 수 없습니다.";
+            } catch (e) {
+                return "번역 중 오류가 발생했습니다.";
+            }
+        }
+
+        // Initialize Conversation based on Scenario
+        function initChat() {
+            chatContainer.innerHTML = '';
+            chatHistory = [];
+            messageCount = 0;
+            msgCountSpan.textContent = messageCount;
+
+            let welcomeText = "";
+            let systemPrompt = "";
+
+            if (selectedTopic === 'coffee') {
+                welcomeText = `Hi there! Welcome to the café. ☕ I'll be your barista today. What can I get started for you?`;
+                systemPrompt = `You are ${selectedTeacher}, a friendly barista and English tutor at a café. The student wants to practice ordering food/drinks in English. Keep responses natural, conversational, and realistic. If they make grammar or vocabulary mistakes, politely correct them before taking their order.`;
+            } else if (selectedTopic === 'travel') {
+                welcomeText = `Hello! Welcome to the airport check-in counter. ✈️ May I have your passport and ticket, please?`;
+                systemPrompt = `You are ${selectedTeacher}, an airport airline agent and English tutor. Practice check-in conversation with the student. Keep responses concise and natural. Gently correct any grammar errors.`;
+            } else if (selectedTopic === 'interview') {
+                welcomeText = `Hello! Thanks for coming in today for the interview. 💼 Could you please start by introducing yourself?`;
+                systemPrompt = `You are ${selectedTeacher}, a professional job interviewer and English coach. Conduct a polite and encouraging job interview simulation. Correct grammar and help them sound professional.`;
+            } else {
+                welcomeText = `Hi there! I'm ${selectedTeacher}, your native English tutor. ✨ Let's practice English together! How are you doing today?`;
+                systemPrompt = `You are ${selectedTeacher}, a friendly and expert native English teacher. The student's level is ${selectedLevel}. Keep responses encouraging, natural, and 2-3 sentences long. Gently correct any grammar mistakes.`;
+            }
+            
+            typingAvatar.textContent = selectedTeacher.charAt(0);
+            appendMessage('model', welcomeText, true);
+            
+            chatHistory.push({
+                role: 'user',
+                parts: [{ text: `System instruction: ${systemPrompt}` }]
+            });
+            chatHistory.push({
+                role: 'model',
+                parts: [{ text: welcomeText }]
+            });
+        }
+
+        function appendMessage(sender, text, isWelcome = false) {
+            const isUser = sender === 'user';
+            const wrapper = document.createElement('div');
+            wrapper.className = `flex items-end gap-3 ${isUser ? 'flex-row-reverse' : 'flex-row'}`;
+
+            const avatar = document.createElement('div');
+            avatar.className = `w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${isUser ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-indigo-700'}`;
+            avatar.innerHTML = isUser ? '<i class="fa-solid fa-user"></i>' : selectedTeacher.charAt(0);
+
+            const contentDiv = document.createElement('div');
+            contentDiv.className = `max-w-[75%] sm:max-w-[65%];`;
+
+            const bubble = document.createElement('div');
+            bubble.className = `p-4 rounded-2xl text-sm sm:text-base leading-relaxed shadow-sm ${
+                isUser 
+                    ? 'bg-indigo-600 text-white rounded-br-none' 
+                    : 'bg-white border border-slate-200 text-slate-800 rounded-bl-none'
+            }`;
+            bubble.innerText = text;
+
+            contentDiv.appendChild(bubble);
+
+            if (!isUser) {
+                addMessageActions(bubble, text);
+            }
+
+            wrapper.appendChild(avatar);
+            wrapper.appendChild(contentDiv);
+            chatContainer.appendChild(wrapper);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+
+            if (isUser) {
+                messageCount++;
+                msgCountSpan.textContent = messageCount;
+            }
+        }
+
+        // Gemini API Call with Exponential Backoff
+        async function callGemini(promptText, retries = 3, delay = 1000) {
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            chatHistory.push({
+                role: 'user',
+                parts: [{ text: `[Student Level: ${selectedLevel}] [Topic: ${selectedTopic}] Student Message: ${promptText}` }]
+            });
+
+            const payload = {
+                contents: chatHistory,
+                systemInstruction: {
+                    parts: [{ text: `You are ${selectedTeacher}, an expert native English teacher. Maintain a warm and engaging tone. If the student makes a grammar error, include a gentle correction or tip in your response. Keep responses concise.` }]
+                }
+            };
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    if (response.status === 429 && retries > 0) {
+                        await new Promise(res => setTimeout(res, delay));
+                        chatHistory.pop();
+                        return callGemini(promptText, retries - 1, delay * 2);
+                    }
+                    throw new Error(`API error: ${response.status}`);
+                }
+
+                const result = await response.json();
+                const candidate = result.candidates?.[0];
+
+                if (candidate && candidate.content?.parts?.[0]?.text) {
+                    const responseText = candidate.content.parts[0].text;
+                    
+                    chatHistory.push({
+                        role: 'model',
+                        parts: [{ text: responseText }]
+                    });
+
+                    return responseText;
+                } else {
+                    throw new Error("Invalid response structure.");
+                }
+            } catch (error) {
+                console.debug("Gemini request failed:", error);
+                chatHistory.pop();
+                return "I'm having a little trouble connecting right now. Could you please say that again?";
+            }
+        }
+
+        // Handle Form Submission
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const text = userInput.value.trim();
+            if (!text) return;
+
+            userInput.value = '';
+            appendMessage('user', text);
+            typingIndicator.classList.remove('hidden');
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+
+            const aiResponse = await callGemini(text);
+
+            typingIndicator.classList.add('hidden');
+            appendMessage('model', aiResponse);
+        });
+
+        // Quick Reply Buttons
+        document.querySelectorAll('.quick-reply').forEach(btn => {
+            btn.addEventListener('click', () => {
+                userInput.value = btn.textContent;
+                userInput.focus();
+            });
+        });
+
+        // Speech Synthesis
+        function playSpeech(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'en-US';
+                utterance.rate = selectedLevel === 'beginner' ? 0.85 : 1.0;
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        // Web Speech API (Microphone Voice Input)
+        if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'en-US';
+            recognition.interimResults = false;
+
+            micBtn.addEventListener('click', () => {
+                if (isRecording) {
+                    recognition.stop();
+                    return;
+                }
+                recognition.start();
+            });
+
+            recognition.onstart = () => {
+                isRecording = true;
+                micBtn.classList.add('bg-rose-500', 'text-white', 'speaking-pulse');
+                micBtn.classList.remove('bg-slate-100', 'text-slate-600');
+                userInput.placeholder = "Listening... Speak in English!";
+            };
+
+            recognition.onresult = (event) => {
+                const speechToText = event.results[0][0].transcript;
+                userInput.value = speechToText;
+            };
+
+            recognition.onerror = () => { stopMicState(); };
+            recognition.onend = () => { stopMicState(); };
+
+            function stopMicState() {
+                isRecording = false;
+                micBtn.classList.remove('bg-rose-500', 'text-white', 'speaking-pulse');
+                micBtn.classList.add('bg-slate-100', 'text-slate-600');
+                userInput.placeholder = "Type your message in English...";
+            }
+        } else {
+            micBtn.style.display = 'none';
+        }
+    </script>
